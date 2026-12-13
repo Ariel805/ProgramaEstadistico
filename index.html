@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>StatDevice UMSA · Laboratorio estadístico</title>
+<meta name="claude:search" content="Calculadora estadística interactiva con estilo liquid glass. Se ingresan datos (valores sueltos, tabla de frecuencias o intervalos) y calcula media, mediana, moda, cuartiles, varianza, desviación y CV, con tabla de frecuencias y gráficas animadas. Incluye los datos de la encuesta de dispositivos de trabajo de estudiantes de la UMSA.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;
+--bg1:#0a1424;--bg2:#13233b;--b1:#2c5a9a;--b2:#3b6c8f;--b3:#8c7a4f;--tx:#e8edf5;--mu:#9fadc4;--gl:rgba(255,255,255,.09);--gl2:rgba(255,255,255,.03);--bd:rgba(255,255,255,.26);--hi:rgba(255,255,255,.5);--sh:rgba(0,0,0,.35);--in:rgba(0,0,0,.28);--ac:#9cc3f0}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--bg1:#e4eaf3;--bg2:#f2f4f8;--tx:#15202f;--mu:#4a586e;--gl:rgba(255,255,255,.55);--gl2:rgba(255,255,255,.25);--bd:rgba(255,255,255,.9);--hi:#fff;--sh:rgba(60,70,140,.22);--in:rgba(255,255,255,.55);--ac:#2563eb}}
+:root[data-theme="light"]{color-scheme:light;--bg1:#e4eaf3;--bg2:#f2f4f8;--tx:#15202f;--mu:#4a586e;--gl:rgba(255,255,255,.55);--gl2:rgba(255,255,255,.25);--bd:rgba(255,255,255,.9);--hi:#fff;--sh:rgba(60,70,140,.22);--in:rgba(255,255,255,.55);--ac:#2563eb}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--tx);background:linear-gradient(160deg,var(--bg1),var(--bg2));overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.4;z-index:0;pointer-events:none;animation:float 16s ease-in-out infinite alternate}
+.b1{width:46vmax;height:46vmax;background:var(--b1);left:-12vmax;top:-10vmax}
+.b2{width:40vmax;height:40vmax;background:var(--b2);right:-10vmax;top:20vh;animation-duration:20s;animation-delay:-6s}
+.b3{width:34vmax;height:34vmax;background:var(--b3);left:25vw;bottom:-14vmax;animation-duration:24s;animation-delay:-11s}
+@keyframes float{0%{transform:translate(0,0) scale(1) rotate(0)}50%{transform:translate(6vw,5vh) scale(1.15) rotate(25deg)}100%{transform:translate(-5vw,10vh) scale(.92) rotate(-20deg)}}
+main{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:22px 16px 40px}
+.glass{position:relative;background:linear-gradient(135deg,var(--gl),var(--gl2));backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid var(--bd);border-radius:28px;box-shadow:inset 0 1.5px 0 var(--hi),inset 0 -1px 0 var(--gl),0 24px 60px var(--sh);transition:transform .25s ease;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.22),transparent 60%);opacity:.9}
+header.glass{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;margin-bottom:18px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(20px,3.4vw,32px);letter-spacing:-.02em;font-weight:700}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--mu);letter-spacing:0;margin-top:2px}
+h2{margin:0 0 10px;font-size:16px;font-weight:650}
+.grid{display:grid;grid-template-columns:minmax(290px,370px) 1fr;gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{padding:20px;margin-bottom:18px}
+label{font-size:13px;color:var(--mu);display:block;margin:10px 0 6px}
+select,textarea,input{width:100%;font:inherit;color:var(--tx);background:var(--in);border:1px solid var(--bd);border-radius:16px;padding:10px 12px;outline:none}
+select option{color:#111}
+textarea{min-height:200px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.5}
+select:focus,textarea:focus,button:focus-visible{box-shadow:0 0 0 3px var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;cursor:pointer;color:var(--tx);background:linear-gradient(135deg,var(--gl),var(--gl2));border:1px solid var(--bd);border-radius:999px;padding:9px 16px;box-shadow:inset 0 1px 0 var(--hi);transition:transform .15s,background .2s}
+button:hover{transform:translateY(-2px) scale(1.03)}button:active{transform:scale(.96)}
+button.on,button.pri{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-color:transparent}
+.hint{font-size:12px;color:var(--mu);line-height:1.5;margin-top:10px}.hint code{color:var(--ac)}
+#err{color:#ff8c8c;font-size:13px;min-height:18px;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;margin-bottom:18px}
+.kpi{padding:14px 16px;border-radius:22px}
+.kpi span{font-size:12px;color:var(--mu)}.kpi b{display:block;font-size:24px;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.kpi.big b{color:var(--ac)}
+.verdict{padding:14px 18px;margin-bottom:18px;font-size:14px;line-height:1.55}
+.verdict em{font-style:normal;color:var(--ac);font-weight:600}
+.ch{height:360px;position:relative}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.pills .sp{flex:1}
+.tw{overflow-x:auto;border-radius:18px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--bd)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mu);font-size:13px;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:0}
+tbody tr{transition:background .2s}tbody tr:hover{background:var(--gl)}
+.bar{display:inline-block;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--b1),var(--b2));vertical-align:middle;margin-left:8px;width:0;transition:width 1s cubic-bezier(.2,.9,.3,1)}
+.steps{display:flex;gap:10px;padding:12px 16px;margin-bottom:18px;flex-wrap:wrap}.steps div{flex:1 1 220px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mu);line-height:1.4}.steps b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;font-size:13px}
+.sec{margin:0 0 10px;padding-left:4px}.mu{color:var(--mu);font-weight:400;font-size:13px}.kpi small{display:block;font-size:11px;color:var(--mu);margin-top:4px;line-height:1.3}
+@media(prefers-reduced-motion:reduce){.blob{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<main>
+<header class="glass">
+ <h1>StatDevice UMSA<small>Preferencias en dispositivos de trabajo · Estadística descriptiva · N = 90</small></h1>
+ <button id="th" aria-label="Cambiar tema">Cambiar tema</button>
+</header>
+<div class="glass steps"><div><b>1</b><span>Elige una variable del informe o escribe tus propios datos</span></div><div><b>2</b><span>Lee los resultados: cada estadígrafo trae su explicación</span></div><div><b>3</b><span>Cambia el tipo de gráfica y activa el bucle para exponer</span></div></div>
+<div class="grid">
+ <section>
+  <div class="glass panel">
+   <h2>Paso 1 · Elige o escribe tus datos</h2>
+   <label for="pre">Variable del informe (ya cargada con los datos reales)</label>
+   <select id="pre"></select>
+   <label for="tx">Datos editables: los resultados se actualizan solos</label>
+   <textarea id="tx" spellcheck="false"></textarea>
+   <div id="err" role="alert"></div>
+   <div class="row"><button class="pri" id="go">Calcular</button><button id="clr">Borrar datos</button><button id="ex">Ver ejemplo</button></div>
+   <p class="hint">Tres formas de ingresar datos:<br>• Valores sueltos: <code>18 19 21 21 22 25</code><br>• Tabla de frecuencias: <code>Femenino: 50</code> una línea por categoría<br>• Intervalos: <code>[18-20]: 42</code> (usa marcas de clase)</p>
+  </div>
+ </section>
+ <section>
+  <h2 class="sec">Paso 2 · Resultados</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="glass verdict" id="vd"></div>
+  <div class="glass panel">
+   <h2>Paso 3 · Gráfica <span class="mu" id="kind"></span></h2><div class="pills" id="pills"><button data-t="bar" class="on">Columnas</button><button data-t="barh">Barras</button><button data-t="pie">Sectores</button><button data-t="line">Polígono</button><button data-t="hist">Histograma</button><span class="sp"></span><button id="rp">Repetir animación</button><button id="lp">Bucle: no</button></div>
+   <div class="ch"><canvas id="cv"></canvas></div>
+  </div>
+  <div class="glass panel"><h2 id="tt">Tabla de frecuencias</h2><div class="tw"><table id="tb"></table></div></div>
+ </section>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const PRE={
+"P1 · Edad (intervalos)":{t:"[18-20]: 42\n[21-23]: 39\n[24-26]: 5\n[27-29]: 2\n[30-35]: 2",ref:"Informe, con datos sin agrupar: media 21.14 · mediana 21 · moda 21 · s = 2.99 · CV = 14.12 %"},
+"P2 · Sexo":{t:"Femenino: 50\nMasculino: 40"},
+"P3 · Estado civil":{t:"Soltero/a: 84\nCasado/a: 2\nConcubino/a: 3\nViudo/a: 1\nDivorciado/a: 0"},
+"P4 · Régimen académico":{t:"Anual: 29\nSemestral: 61"},
+"P5 · Área del conocimiento":{t:"Sociales y Humanidades: 38\nExactas e Ingenierías: 32\nEconómicas y Admin.: 14\nSin especificar: 4\nSalud: 2"},
+"P6 · Dispositivo propio":{t:"Sí: 82\nNo: 8"},
+"P7 · Horas diarias de uso (intervalos)":{t:"[1-3]: 26\n[4-6]: 39\n[7-9]: 12\n[10-12]: 8\n[13-20]: 5",ref:"Informe, con datos sin agrupar: media 5.84 h · mediana 5 · moda 4 · s = 4.00 · CV = 68.40 %"},
+"P8 · Barrera económica":{t:"Sí: 48\nNo: 42"},
+"P9 · Herramienta principal":{t:"Cuaderno / Papel: 30\nLaptop: 24\nCelular: 21\nTablet: 10\nPC de escritorio: 5"},
+"P10 · Motivo de preferencia":{t:"Portabilidad: 31\nComodidad visual: 19\nRendimiento: 19\nEvitar distracciones: 14\nEconómico: 6\nOtro: 1"},
+"P11 · Herramientas complementarias":{t:"Procesador de texto: 37\nNube: 23\nApps de notas: 15\nResúmenes en papel: 13\nOtro: 2"},
+"P12 · Retención con apuntes a mano":{t:"Totalmente en desacuerdo: 5\nEn desacuerdo: 10\nNi de acuerdo ni en desacuerdo: 21\nDe acuerdo: 40\nTotalmente de acuerdo: 14"},
+"P13 · Pantallas vs papel":{t:"Totalmente en desacuerdo: 4\nEn desacuerdo: 28\nNi de acuerdo ni en desacuerdo: 36\nDe acuerdo: 19\nTotalmente de acuerdo: 3"},
+"P14 · Concentración ante pantalla":{t:"Muy bajo: 5\nBajo: 32\nModerado: 44\nAlto: 9"},
+"P15 · Digital ayuda a las notas":{t:"Sí: 81\nNo: 9"},
+"P16 · Molestias físicas":{t:"Nunca o casi nunca: 17\nOcasionalmente: 45\nFrecuentemente: 17\nSiempre o casi siempre: 9\nSin dato: 2"},
+"P17 · Formato para examen final":{t:"Híbrido: 49\n100% digital: 24\n100% físico: 15\nSin dato: 2"},
+"P18 · Desventaja de pantallas":{t:"Cansancio y postura: 33\nBatería, Wi-Fi o megas: 24\nDistracciones: 18\nNo aplica: 8\nFallas técnicas: 7"},
+"P19 · Materias de cálculo":{t:"Indiferente: 30\nDigital: 29\nPapel y lápiz: 29\nSin dato: 2"},
+"P20 · Trabajos en grupo":{t:"Híbrida: 38\nPresencial con papel: 26\n100% virtual: 24\nSin dato: 2"},
+"P21 · Problemas técnicos graves":{t:"Nunca: 15\nRara vez: 41\nA veces: 27\nFrecuentemente: 5\nSin dato: 2"},
+"Ejemplo con valores sueltos":{t:"12 15 15 18 20 20 20 23 25 30 31 40"}
+};
+const sel=$('#pre');Object.keys(PRE).forEach(k=>sel.add(new Option(k,k)));
+let D=null,chart=null,type='bar',loop=null,ref='',name='';
+const num=s=>+String(s).replace(',','.');
+const pct=(s,p)=>{const i=p/100*(s.length-1),a=Math.floor(i);return s[a]+(i-a)*((s[a+1]??s[a])-s[a])};
+function rawD(xs){
+ const s=[...xs].sort((a,b)=>a-b),n=s.length,u=[...new Set(s)];let rows=[];
+ if(u.length<=10)rows=u.map(v=>({label:String(v),f:s.filter(x=>x===v).length}));
+ else{const k=Math.ceil(1+3.322*Math.log10(n)),int=s.every(Number.isInteger),mn=s[0],mx=s[n-1];
+  const w=int?Math.ceil((mx-mn+1)/k):(mx-mn)/k;
+  for(let i=0;i<k;i++){const lo=mn+i*w,hi=int?lo+w-1:lo+w;
+   rows.push({label:int?`[${lo}-${hi}]`:`[${lo.toFixed(1)}-${hi.toFixed(1)})`,f:s.filter(x=>int?x>=lo&&x<=hi:x>=lo&&(x<hi||i==k-1)).length})}}
+ return{kind:'num',s,rows}
+}
+function parse(t){
+ t=t.trim();if(!t)throw'Escribe o pega tus datos para calcular.';
+ if(t.includes(':')){
+  const rows=t.split(/\n|;/).map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.lastIndexOf(':'),f=num(l.slice(i+1));if(i<0||isNaN(f)||f<0)throw'Revisa esta línea, falta la frecuencia: '+l;return{label:l.slice(0,i).trim(),f}});
+  const iv=rows.map(r=>r.label.match(/^\[?\s*(-?\d+(?:[.,]\d+)?)\s*[-–]\s*(\d+(?:[.,]\d+)?)/));
+  if(iv.every(Boolean)){rows.forEach((r,i)=>{r.lo=num(iv[i][1]);r.hi=num(iv[i][2])});return{kind:'grp',rows}}
+  if(rows.every(r=>r.label&&!isNaN(num(r.label)))){const xs=[];rows.forEach(r=>{for(let k=0;k<r.f;k++)xs.push(num(r.label))});if(xs.length<2)throw'Se necesitan al menos 2 datos.';return rawD(xs)}
+  return{kind:'cat',rows}
+ }
+ const xs=(t.match(/-?\d+(?:[.,]\d+)?/g)||[]).map(num);
+ if(xs.length<2)throw'Se necesitan al menos 2 valores numéricos.';
+ return rawD(xs)
+}
+function rawStats(s){
+ const n=s.length,m=s.reduce((a,b)=>a+b,0)/n,c={};s.forEach(v=>c[v]=(c[v]||0)+1);
+ const mx=Math.max(...Object.values(c)),mo=Object.keys(c).filter(k=>c[k]==mx).map(Number);
+ const v=s.reduce((a,b)=>a+(b-m)**2,0)/(n-1),sd=Math.sqrt(v),q1=pct(s,25),q3=pct(s,75);
+ return{N:n,'Media':m,'Mediana':pct(s,50),'Moda':mx==1?'sin moda':mo.length>3?'multimodal':mo.join(' / '),'Q1':q1,'Q3':q3,'P10':pct(s,10),'P90':pct(s,90),'Rango':s[n-1]-s[0],'IQR':q3-q1,'Varianza s²':v,'Desv. estándar s':sd,'CV %':m?sd/m*100:0}
+}
+function grpStats(rows){
+ const n=rows.reduce((a,r)=>a+r.f,0);if(n<2)throw'Se necesitan al menos 2 datos.';
+ const R=rows.map(r=>{const int=Number.isInteger(r.lo)&&Number.isInteger(r.hi),L=int?r.lo-.5:r.lo,U=int?r.hi+.5:r.hi;return{...r,L,U,w:U-L,x:(L+U)/2}});
+ const m=R.reduce((a,r)=>a+r.x*r.f,0)/n;
+ const q=p=>{let c=0;const t=p/100*n;for(const r of R){if(r.f>0&&c+r.f>=t)return r.L+(t-c)/r.f*r.w;c+=r.f}return R.at(-1).U};
+ const k=R.reduce((b,r,i)=>r.f>R[b].f?i:b,0),r=R[k],d1=r.f-(R[k-1]?.f||0),d2=r.f-(R[k+1]?.f||0);
+ const v=R.reduce((a,r)=>a+r.f*(r.x-m)**2,0)/(n-1),sd=Math.sqrt(v),q1=q(25),q3=q(75);
+ return{N:n,'Media':m,'Mediana':q(50),'Moda':r.L+d1/((d1+d2)||1)*r.w,'Q1':q1,'Q3':q3,'P10':q(10),'P90':q(90),'Rango':R.at(-1).U-R[0].L,'IQR':q3-q1,'Varianza s²':v,'Desv. estándar s':sd,'CV %':sd/m*100}
+}
+function catStats(rows){
+ const n=rows.reduce((a,r)=>a+r.f,0),mx=rows.reduce((b,r)=>r.f>b.f?r:b),mn=rows.reduce((b,r)=>r.f<b.f?r:b);
+ return{N:n,'Categorías':rows.length,'Moda':mx.label,'% de la moda':mx.f/n*100,'Menos frecuente':mn.label}
+}
+const SH={N:'datos analizados',Media:'promedio de todos los datos',Mediana:'valor central: la mitad queda por debajo',Moda:'valor que más se repite',Q1:'el 25 % de los datos es menor',Q3:'el 75 % de los datos es menor',P10:'el 10 % es menor a este valor',P90:'el 90 % es menor a este valor',Rango:'máximo menos mínimo',IQR:'ancho del 50 % central (Q3 − Q1)','Varianza s²':'dispersión al cuadrado','Desv. estándar s':'dispersión típica respecto a la media','CV %':'dispersión relativa; hasta 30 % es homogéneo','Categorías':'opciones distintas','% de la moda':'peso de la categoría líder','Menos frecuente':'categoría con menos casos'};
+const fmt=v=>typeof v=='number'?(Number.isInteger(v)?String(v):v.toFixed(2)):v;
+function count(el,to){const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/1100),e=1-Math.pow(1-p,4);el.textContent=fmt(Number.isInteger(to)?Math.round(to*e):+(to*e).toFixed(2));if(p<1)requestAnimationFrame(f);else el.textContent=fmt(to)})(t0)}
+function render(a){
+ const t=$('#tx').value;$('#err').textContent='';
+ try{
+  D=parse(t);
+  D.st=D.kind=='num'?rawStats(D.s):D.kind=='grp'?grpStats(D.rows):catStats(D.rows);
+ }catch(e){$('#err').textContent=String(e);return}
+ const st=D.st,key=['Media','Mediana','Moda','N'];
+ $('#kpis').innerHTML=Object.entries(st).map(([k,v])=>`<div class="glass kpi ${key.includes(k)?'big':''}" title="${SH[k]||''}"><span>${k}</span><b data-v="${typeof v=='number'?v:''}">${typeof v=='number'?'0':v}</b><small>${SH[k]||''}</small></div>`).join('');
+ document.querySelectorAll('.kpi b[data-v]').forEach(b=>{if(b.dataset.v!=='')count(b,+b.dataset.v)});
+ let h='';
+ if(D.kind=='cat')h=`La categoría más frecuente es <em>${st.Moda}</em> con el <em>${st['% de la moda'].toFixed(2)} %</em> de los ${st.N} casos. Es una variable cualitativa, por eso solo tiene sentido la moda.`;
+ else{const cv=st['CV %'],sk=st['Media']-st['Mediana'],sd=st['Desv. estándar s'];
+  const sesgo=Math.abs(sk)<.1*sd?'simétrica':sk>0?'con asimetría positiva (cola a la derecha)':'con asimetría negativa (cola a la izquierda)';
+  h=`El coeficiente de variación es <em>${cv.toFixed(2)} %</em>: distribución <em>${cv<=30?'homogénea':'heterogénea'}</em> (límite 30 %). La media y la mediana indican una distribución <em>${sesgo}</em>. El 50 % central de los datos está entre ${fmt(st.Q1)} y ${fmt(st.Q3)}.`;
+  if(D.kind=='grp')h+=' Calculado con datos agrupados (marcas de clase).';}
+ if(ref)h+=`<br><span style="color:var(--mu)">${ref}</span>`;
+ $('#vd').innerHTML=h;
+ if(a){type=D.kind=='cat'?'bar':'hist';document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==type))}
+ $('#kind').textContent={cat:'· variable cualitativa',grp:'· variable numérica agrupada',num:'· variable numérica'}[D.kind];
+ table();build();
+}
+function table(){
+ const n=D.rows.reduce((a,r)=>a+r.f,0);let c=0;
+ $('#tt').textContent='Tabla de frecuencias'+(name?' · '+name:'');
+ $('#tb').innerHTML='<thead><tr><th>Categoría o intervalo</th><th>fi</th><th>hi</th><th>hi %</th><th>Fi</th><th>Hi %</th></tr></thead><tbody>'+D.rows.map(r=>{c+=r.f;return`<tr><td>${r.label}</td><td>${r.f}</td><td>${(r.f/n).toFixed(4)}</td><td>${(r.f/n*100).toFixed(2)}%<i class="bar" data-w="${r.f/n*100}"></i></td><td>${c}</td><td>${(c/n*100).toFixed(2)}%</td></tr>`}).join('')+`<tr class="tot"><td>Total</td><td>${n}</td><td>1.0000</td><td>100.00%</td><td></td><td></td></tr></tbody>`;
+ const mx=Math.max(...D.rows.map(r=>r.f/n*100));
+ requestAnimationFrame(()=>document.querySelectorAll('.bar').forEach(b=>b.style.width=(b.dataset.w/mx*70)+'px'));
+}
+function build(){
+ if(!D)return;if(chart)chart.destroy();
+ const cs=getComputedStyle(document.documentElement),tx=cs.getPropertyValue('--tx').trim(),gr=cs.getPropertyValue('--bd').trim();
+ const L=D.rows.map(r=>r.label),V=D.rows.map(r=>r.f),N=V.reduce((a,b)=>a+b,0);
+ const pal=['#5b8fd0','#4aa3a2','#c4a35a','#8e7cc3','#6b9a7a','#c27c7c','#7f93b5','#a9b36b'],pie=type=='pie',ln=type=='line',hs=type=='hist';
+ const col=L.map((_,i)=>pal[i%8]+'d0');
+ chart=new Chart($('#cv'),{type:pie?'doughnut':ln?'line':'bar',
+  data:{labels:L,datasets:[{data:V,backgroundColor:ln?pal[0]+'30':hs?pal[1]+'c0':col,borderColor:ln?pal[0]:hs?pal[1]:'rgba(255,255,255,.55)',borderWidth:ln?3:hs?2:1.5,borderRadius:pie||hs||ln?0:12,fill:ln,tension:.4,pointRadius:ln?7:0,pointHoverRadius:11,pointBackgroundColor:'#fff',hoverOffset:18,categoryPercentage:hs?1:.8,barPercentage:hs?1:.8}]},
+  options:{indexAxis:type=='barh'?'y':'x',responsive:true,maintainAspectRatio:false,cutout:'58%',
+   animation:{duration:1500,easing:'easeOutBack',animateRotate:true,animateScale:true,delay:c=>c.type=='data'?c.dataIndex*110:0},
+   plugins:{legend:{display:pie,position:'bottom',labels:{color:tx,usePointStyle:true,padding:14}},tooltip:{callbacks:{label:c=>` ${c.parsed.y??c.parsed.x??c.parsed} casos (${(c.raw/N*100).toFixed(2)} %)`}}},
+   scales:pie?{}:{x:{ticks:{color:tx},grid:{color:gr,display:type=='barh'}},y:{beginAtZero:true,ticks:{color:tx},grid:{color:gr,display:type!='barh'}}}}});
+}
+$('#pills').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;type=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x==b));build()});
+$('#rp').onclick=build;
+$('#lp').onclick=function(){if(loop){clearInterval(loop);loop=null;this.textContent='Bucle: no';this.classList.remove('on')}else{loop=setInterval(build,4200);this.textContent='Bucle: sí';this.classList.add('on');build()}};
+sel.onchange=()=>{const p=PRE[sel.value];$('#tx').value=p.t;ref=p.ref||'';name=sel.value.split(' · ')[1]||sel.value;render(true)};
+let db;$('#tx').addEventListener('input',()=>{ref='';name='Datos propios';clearTimeout(db);db=setTimeout(render,500)});
+$('#go').onclick=()=>{ref='';render()};
+$('#clr').onclick=()=>{$('#tx').value='';$('#err').textContent='';$('#tx').focus()};
+$('#ex').onclick=()=>{sel.value='Ejemplo con valores sueltos';sel.onchange()};
+$('#th').onclick=()=>{const r=document.documentElement,l=(r.dataset.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'))=='light';r.dataset.theme=l?'dark':'light';build()};
+document.addEventListener('pointermove',e=>{
+ document.querySelectorAll('.blob').forEach((b,i)=>{b.style.translate=`${(e.clientX/innerWidth-.5)*(40+i*30)}px ${(e.clientY/innerHeight-.5)*(40+i*30)}px`});
+ const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ g.style.setProperty('--mx',x*100+'%');g.style.setProperty('--my',y*100+'%');
+ if(r.height<260){g.style.setProperty('--ry',(x-.5)*8+'deg');g.style.setProperty('--rx',(.5-y)*8+'deg')}
+});
+document.addEventListener('pointerout',e=>{const g=e.target.closest('.glass');if(g){g.style.setProperty('--rx','0deg');g.style.setProperty('--ry','0deg')}});
+sel.value="P9 · Herramienta principal";sel.onchange();
+</script>
+</body>
+</html>
